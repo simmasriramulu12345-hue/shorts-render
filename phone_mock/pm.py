@@ -56,6 +56,9 @@ if cmd == "render":
             if re.search(r"[.?!]$", w["w"]) or i == len(words) - 1 or (i + 1) in starts: sents.append({"a": a, "b": i + 1, "s": words[a]["s"], "e": w["e"]}); a = i + 1
         dur = round(WJ["dur"] + 0.6, 2); data = {"dur": dur, "words": words, "sents": sents, "A": A}
         json.dump(data, open(f"{d}/data.json", "w"), ensure_ascii=False)
+        for fn, url in J.get("assets", {}).items():   # official brand files fetched from the company's own site at render time (not stored in the repo)
+            os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets"), exist_ok=True)
+            sh(f"curl -sfL -o assets/{fn} '{url}'")
         n = int(dur * FPS); html = os.path.abspath(os.path.join(os.path.dirname(__file__), R["html"]))
         mp4 = f"{d}/{R['name']}.mp4"
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-", "-i", f"{d}/voice.wav",
