@@ -1,0 +1,51 @@
+name: phone-mock
+
+run-name: phone mock ${{ inputs.job }}
+
+# PHONE-TRICK SHORTS PROTOTYPE (29 Nov 2026, pushed from E:/mb_builds/shorts_v1/phone_tricks/gh with gh_push.py).
+# Input  = R2 s2work/phone_tricks/jobs/<job>.json (voice key + voice-kit timing + trick texts + render list)
+# Output = R2 s2work/phone_tricks/out/<trick>/ (voice_te.wav, words.json, <name>.mp4, check frames). Uses the repo's CF_R2_* secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:   { description: 'job name (a-z0-9_-)', required: true }
+      steps: { description: 'align,render | align | render', required: false, default: 'align,render' }
+
+env:
+  CF_R2_ENDPOINT: ${{ secrets.CF_R2_ENDPOINT }}
+  CF_R2_ACCESS_KEY_ID: ${{ secrets.CF_R2_ACCESS_KEY_ID }}
+  CF_R2_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_SECRET_ACCESS_KEY }}
+  JOB: ${{ inputs.job }}
+  STEPS: ${{ inputs.steps }}
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults: { run: { working-directory: phone_mock } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: check inputs
+        run: |
+          case "$JOB" in *[!a-z0-9_-]*|'') echo "bad job name"; exit 1;; esac
+          case "$STEPS" in align,render|align|render) ;; *) echo "bad steps"; exit 1;; esac
+      - name: install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-roboto > /dev/null
+          fc-list | grep -i -E "telugu|roboto" | head -5
+          pip install -q boto3 soundfile numpy playwright==1.49.1
+          if echo "$STEPS" | grep -q align; then
+            pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+            pip install -q git+https://github.com/MahmoudAshraf97/ctc-forced-aligner.git uroman
+          fi
+          if echo "$STEPS" | grep -q render; then python -m playwright install --with-deps chromium > /dev/null; fi
+      - name: align
+        if: contains(inputs.steps, 'align')
+        run: python pm.py align "$JOB"
+      - name: render
+        if: contains(inputs.steps, 'render')
+        run: python pm.py render "$JOB"
