@@ -464,7 +464,7 @@ def cmd_chunk(plan_json, k, T=None):
     used_el = {round(s["t0"], 3) for s in segs if s.get("element_used")}
     fl = [(starts[j] / FPS, kinds[j]) for j, s in enumerate(segs) if j and kinds[j] in ("flash", "leak") and round(s["t0"], 3) not in used_el]
     open(f"{T}/join.txt", "w").write(CK.join_graph(len(parts), kinds, starts, fl, Dc, W, H))
-    sh([FF, "-y", "-loglevel", "error"] + sum((["-i", p] for p in parts), []) + ["-filter_complex_script", f"{T}/join.txt", "-map", "[bg]",
+    sh([FF, "-y", "-loglevel", "error"] + sum((["-i", p] for p in parts), []) + ["-/filter_complex", f"{T}/join.txt", "-map", "[bg]",
        "-r", str(FPS), "-c:v", "libx264", "-crf", "14", "-preset", "veryfast", "-pix_fmt", "yuv420p", f"{T}/bg.mp4"])
     # overlay pass: Meta elements (blend), alpha cards, face circle, ASS text (AI tag, labels, chapter card, title)
     t0c, t1c = F0 / FPS, Fend / FPS
@@ -553,7 +553,7 @@ def cmd_chunk(plan_json, k, T=None):
     g.append(f"{cur}{(vf_tail + ',') if vf_tail else ''}trim=end_frame={Fend - F0},format=yuv420p[v]")
     open(f"{T}/ov.txt", "w", encoding="utf-8").write(";\n".join(g))
     out = f"chunks/c{int(k):03d}.mp4"
-    sh([FF, "-y", "-loglevel", "error"] + ins + ["-filter_complex_script", f"{T}/ov.txt", "-map", "[v]", "-frames:v", str(Fend - F0)] + ENC + [out])
+    sh([FF, "-y", "-loglevel", "error"] + ins + ["-/filter_complex", f"{T}/ov.txt", "-map", "[v]", "-frames:v", str(Fend - F0)] + ENC + [out])
     print("chunk", k, "frames", Fend - F0, "->", out, round(probe_len(out), 3), "s", flush=True)
     # small proof for the laptop (no video download): contact sheet of 15 frames + the missing/short report of this chunk
     sh([FF, "-y", "-loglevel", "error", "-i", out, "-vf", f"fps={15 / max(1.0, Dc):.5f},scale=384:-2,tile=5x3", "-frames:v", "1", "-q:v", "4",
