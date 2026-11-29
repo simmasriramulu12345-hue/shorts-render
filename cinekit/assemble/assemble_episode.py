@@ -50,8 +50,11 @@ WORD_ELEMENT = {"SMOKE": "smoke_wipe", "PAPER": "paper_tear", "TEAR": "paper_tea
 
 def sh(cmd, quiet=False):
     r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:   # one retry: a crashed (not a bad) command often passes the second time
+        print("ffmpeg failed (rc", r.returncode, ") - retrying once:", r.stderr[-300:], flush=True)
+        r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
-        print("FAILED:", " ".join(cmd)[:600], "\n", r.stderr[-2500:], flush=True); raise SystemExit(2)
+        print("FAILED:", " ".join(cmd)[:4000], "\n", r.stderr[-2500:], flush=True); raise SystemExit(2)
     return r
 
 def probe_len(p):
