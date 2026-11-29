@@ -13,7 +13,7 @@ body{font-family:'Roboto','Noto Sans','Noto Sans Telugu',sans-serif;color:#1f1f1
 #subbox{background:rgba(0,0,0,.92);border-radius:22px;padding:22px 30px 26px;max-width:1000px;
   font:700 62px/1.42 'Noto Sans Telugu',sans-serif;color:#fff;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #subbox span.cur{color:#ffd640}
-#phone{position:absolute;left:150px;top:505px;width:780px;height:1385px;border-radius:84px;background:#0a0a0c;
+#phone{position:absolute;left:150px;top:420px;width:780px;height:1385px;border-radius:84px;background:#0a0a0c;
   box-shadow:0 0 0 4px #3a3d4a,0 30px 80px rgba(0,0,0,.6)}
 #screen{position:absolute;left:20px;top:20px;width:740px;height:1345px;border-radius:66px;overflow:hidden;background:#fff}
 #cam{position:absolute;inset:0;transform-origin:0 0}
@@ -283,6 +283,7 @@ function states(t) {
   const sh = ease(lin(t, A.tap_alltime + 0.35, A.tap_alltime + 0.7)) * (1 - ease(lin(t, A.tap_delete2 + 0.3, A.tap_delete2 + 0.6)));
   $("sheet").style.transform = `translateY(${(1 - sh) * 100}%)`; $("ov").style.opacity = Math.max(m, sh);
   const d2 = t >= A.tap_next2 + 0.2; $("btn_next2").style.display = d2 ? "none" : "inline-block"; $("btn_del2").style.opacity = d2 ? 1 : 0;
+  $("auto_state").textContent = t >= A.tap_confirm ? "Auto-deleting activity older than 3 months" : "Choose an auto-delete option";
   const gone = lin(t, A.tap_delete2 + 0.4, A.tap_delete2 + 0.8); $("actlist").style.opacity = 1 - gone; $("done").style.opacity = gone;
   // recap card (line 11): chips light up as each step is said
   const r = eo(lin(t, A.recap - 0.1, A.recap + 0.3)) * (1 - lin(t, A.L12 + 0.2, A.L12 + 0.6));
