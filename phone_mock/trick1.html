@@ -1,0 +1,338 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Phone-trick Short #1 (Google history): deterministic mock-phone animation. render(t) sets every style from the clock t;
+     no CSS animations or transitions run, so a screenshot per frame gives a smooth, exact video. Generic UI only: no real logos, no real accounts. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0;transition:none!important;animation:none!important}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0d1024}
+body{font-family:'Roboto','Noto Sans','Noto Sans Telugu',sans-serif;color:#1f1f1f}
+#bg{position:absolute;inset:0;background:radial-gradient(1200px 900px at 50% 70%,#2a2f6b 0%,#14173a 55%,#0b0d22 100%)}
+#wm{position:absolute;right:38px;bottom:26px;font:600 30px 'Roboto',sans-serif;color:rgba(255,255,255,.55);letter-spacing:.5px}
+#wm b{color:rgba(255,214,64,.8)}
+#sub{position:absolute;left:40px;right:40px;top:70px;height:420px;display:flex;align-items:flex-start;justify-content:center}
+#subbox{background:rgba(0,0,0,.92);border-radius:22px;padding:22px 30px 26px;max-width:1000px;
+  font:700 62px/1.42 'Noto Sans Telugu',sans-serif;color:#fff;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#subbox span.cur{color:#ffd640}
+#phone{position:absolute;left:150px;top:505px;width:780px;height:1385px;border-radius:84px;background:#0a0a0c;
+  box-shadow:0 0 0 4px #3a3d4a,0 30px 80px rgba(0,0,0,.6)}
+#screen{position:absolute;left:20px;top:20px;width:740px;height:1345px;border-radius:66px;overflow:hidden;background:#fff}
+#cam{position:absolute;inset:0;transform-origin:0 0}
+.status{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;
+  font:500 26px 'Roboto';color:#1f1f1f;z-index:5}
+.status .r{display:flex;gap:10px;align-items:center}
+.status .r i{display:inline-block;width:26px;height:18px;border-radius:3px;background:#1f1f1f}
+.status .r i.w{width:22px;height:22px;border-radius:50% 50% 0 50%;transform:rotate(45deg);width:18px;height:18px}
+.punch{position:absolute;top:22px;left:50%;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#0a0a0c;z-index:6}
+.scr{position:absolute;left:0;top:0;width:740px;height:1345px;background:#fff;overflow:hidden}
+.scroll{position:absolute;left:0;right:0;top:64px}
+.hdr{height:96px;display:flex;align-items:center;padding:0 30px;font:400 34px 'Roboto';gap:26px}
+.back{width:34px;height:34px;border-left:5px solid #1f1f1f;border-bottom:5px solid #1f1f1f;transform:rotate(45deg);margin-left:12px}
+.big{font:400 64px 'Roboto';padding:40px 44px 26px}
+.row{display:flex;align-items:center;gap:30px;padding:26px 44px;min-height:118px}
+.ic{width:56px;height:56px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font:700 26px 'Roboto'}
+.row .t{font:400 33px 'Roboto';color:#1f1f1f}
+.row .s{font:400 25px 'Roboto';color:#5f6368;margin-top:6px}
+.pill{border:2px solid #747775;border-radius:40px;padding:18px 34px;font:500 30px 'Roboto';color:#0b57d0;display:inline-block}
+.btn{background:#0b57d0;color:#fff;border-radius:40px;padding:20px 44px;font:500 30px 'Roboto';display:inline-block}
+.tbtn{color:#0b57d0;font:500 30px 'Roboto';padding:18px 26px;display:inline-block}
+.card{margin:20px 30px;border:2px solid #dadce0;border-radius:28px;overflow:hidden}
+.card h3{font:400 34px 'Roboto';padding:28px 34px 8px}
+.card p{font:400 25px 'Roboto';color:#5f6368;padding:0 34px 18px}
+.avatar{width:120px;height:120px;border-radius:50%;background:#7e57c2;color:#fff;font:500 60px 'Roboto';display:flex;align-items:center;justify-content:center;margin:0 auto}
+.tabs{display:flex;gap:40px;padding:0 34px;border-bottom:2px solid #e0e0e0;white-space:nowrap;font:500 28px 'Roboto';color:#444}
+.tabs div{padding:24px 0}
+.tabs div.on{color:#0b57d0;border-bottom:5px solid #0b57d0}
+.toggle{width:84px;height:48px;border-radius:30px;background:#0b57d0;position:relative;flex:none}
+.toggle:after{content:'';position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:50%;background:#fff}
+.radio{width:44px;height:44px;border-radius:50%;border:4px solid #5f6368;flex:none;position:relative}
+.radio.on{border-color:#0b57d0}
+.radio.on:after{content:'';position:absolute;left:7px;top:7px;width:22px;height:22px;border-radius:50%;background:#0b57d0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:46px 0;padding:0 30px;position:absolute;left:0;right:0;bottom:250px}
+.app{display:flex;flex-direction:column;align-items:center;gap:12px;font:400 24px 'Roboto';color:#fff}
+.app .a{width:118px;height:118px;border-radius:34px;display:flex;align-items:center;justify-content:center}
+.toast{position:absolute;left:60px;right:60px;bottom:110px;background:#303030;color:#fff;border-radius:18px;padding:28px 34px;font:400 29px 'Roboto';opacity:0}
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0}
+.menu{position:absolute;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:12px 0;opacity:0}
+.menu div{font:400 32px 'Roboto';padding:26px 44px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:40px 40px 0 0;padding:44px 44px 70px;transform:translateY(100%)}
+#ring{position:absolute;border:7px solid #ffd640;border-radius:30px;box-shadow:0 0 0 6px rgba(255,214,64,.28),0 0 30px rgba(255,214,64,.6);opacity:0;z-index:20;pointer-events:none}
+#ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);border:4px solid rgba(255,214,64,.9);opacity:0;z-index:21}
+#finger{position:absolute;width:150px;height:190px;z-index:22;opacity:0;transform-origin:42px 14px}
+#recap{position:absolute;left:40px;right:40px;top:300px;background:rgba(255,255,255,.97);border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.35);padding:40px 34px;opacity:0;z-index:15}
+#recap h2{font:700 38px 'Roboto';color:#0b57d0;margin-bottom:22px;text-align:center}
+.chip{display:flex;align-items:center;gap:20px;font:500 34px 'Roboto';padding:18px 26px;margin:10px 0;border-radius:22px;background:#f1f3f4;color:#9aa0a6}
+.chip.on{background:#e8f0fe;color:#0b57d0;box-shadow:inset 0 0 0 4px #0b57d0}
+.chip .n{width:50px;height:50px;border-radius:50%;background:#c4c7c5;color:#fff;display:flex;align-items:center;justify-content:center;font:700 26px 'Roboto'}
+.chip.on .n{background:#0b57d0}
+.recent{display:flex;align-items:center;gap:26px;padding:24px 44px;font:400 32px 'Roboto';opacity:0}
+.clock{width:40px;height:40px;border-radius:50%;border:4px solid #5f6368;position:relative;flex:none}
+.clock:after{content:'';position:absolute;left:14px;top:6px;width:4px;height:14px;background:#5f6368}
+.warn{position:absolute;left:34px;right:34px;bottom:150px;background:#fce8e6;color:#b3261e;border-radius:26px;padding:30px 34px;font:500 31px 'Roboto';opacity:0;display:flex;gap:22px;align-items:center}
+.eye{width:64px;height:40px;border-radius:50%;border:5px solid #b3261e;position:relative;flex:none}
+.eye:after{content:'';position:absolute;left:18px;top:6px;width:18px;height:18px;border-radius:50%;background:#b3261e}
+.act{display:flex;gap:24px;padding:22px 44px;align-items:flex-start}
+.act .d{width:46px;height:46px;border-radius:12px;flex:none}
+.act .t{font:400 29px 'Roboto'} .act .s{font:400 23px 'Roboto';color:#5f6368;margin-top:6px}
+.url{margin:14px 30px;background:#f1f3f4;border-radius:40px;padding:16px 30px;font:400 27px 'Roboto';color:#444}
+.done{position:absolute;left:0;right:0;top:640px;text-align:center;font:400 30px 'Roboto';color:#5f6368;opacity:0}
+.check{width:120px;height:120px;border-radius:50%;background:#1e8e3e;margin:0 auto 26px;position:relative}
+.check:after{content:'';position:absolute;left:38px;top:22px;width:34px;height:60px;border-right:12px solid #fff;border-bottom:12px solid #fff;transform:rotate(45deg)}
+</style></head><body>
+<div id="bg"></div>
+<div id="sub"><div id="subbox"></div></div>
+<div id="phone"><div id="screen"><div id="cam">
+
+<!-- S: intro "recent searches" -->
+<div class="scr" id="s_search" style="background:#fff">
+  <div class="scroll" style="top:64px">
+    <div style="margin:40px 30px 20px;background:#f1f3f4;border-radius:50px;padding:28px 36px;font:400 32px Roboto;color:#5f6368;display:flex;gap:22px;align-items:center">
+      <span style="width:34px;height:34px;border:5px solid #5f6368;border-radius:50%;display:inline-block"></span>Search</div>
+    <div style="font:500 28px Roboto;color:#5f6368;padding:20px 44px">Recent</div>
+    <div class="recent" id="rc0"><span class="clock"></span>headache tablets</div>
+    <div class="recent" id="rc1"><span class="clock"></span>gold loan near me</div>
+    <div class="recent" id="rc2"><span class="clock"></span>bike EMI calculator</div>
+    <div class="recent" id="rc3"><span class="clock"></span>flight ticket to Dubai</div>
+    <div class="recent" id="rc4"><span class="clock"></span>skin doctor near me</div>
+    <div class="recent" id="rc5"><span class="clock"></span>new phone under 15000</div>
+  </div>
+  <div class="warn" id="warn"><span class="eye"></span>Anyone holding your phone can see all of this</div>
+</div>
+
+<!-- S: home screen -->
+<div class="scr" id="s_home" style="background:linear-gradient(160deg,#3949ab,#8e24aa 60%,#f06292)">
+  <div style="position:absolute;top:170px;width:100%;text-align:center;color:#fff;font:300 150px Roboto">9:41</div>
+  <div style="position:absolute;top:350px;width:100%;text-align:center;color:#fff;font:400 32px Roboto">Sunday, 29 November</div>
+  <div class="grid">
+    <div class="app"><div class="a" style="background:#43a047"><svg width="60" height="60" viewBox="0 0 24 24"><path fill="#fff" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></div>Phone</div>
+    <div class="app"><div class="a" style="background:#1e88e5"><svg width="60" height="60" viewBox="0 0 24 24"><path fill="#fff" d="M4 4h16v12H6l-2 2z"/></svg></div>Messages</div>
+    <div class="app"><div class="a" style="background:#546e7a"><svg width="60" height="60" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4" fill="#fff"/><path fill="none" stroke="#fff" stroke-width="2" d="M3 8h4l2-3h6l2 3h4v11H3z"/></svg></div>Camera</div>
+    <div class="app" id="app_settings"><div class="a" style="background:#607d8b"><svg width="70" height="70" viewBox="0 0 24 24"><path fill="#fff" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></div>Settings</div>
+    <div class="app"><div class="a" style="background:#fb8c00"><svg width="60" height="60" viewBox="0 0 24 24"><path fill="#fff" d="M4 18l5-7 4 5 3-3 4 5z"/></svg></div>Photos</div>
+    <div class="app"><div class="a" style="background:#00897b"><svg width="60" height="60" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2"/><path stroke="#fff" stroke-width="2" d="M12 7v5l3 2"/></svg></div>Clock</div>
+    <div class="app"><div class="a" style="background:#e53935"><svg width="60" height="60" viewBox="0 0 24 24"><path fill="#fff" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></div>Maps</div>
+    <div class="app"><div class="a" style="background:#5e35b1"><svg width="60" height="60" viewBox="0 0 24 24"><path fill="#fff" d="M7 3h10v18H7z" opacity=".9"/></svg></div>Files</div>
+  </div>
+</div>
+
+<!-- S: Settings list -->
+<div class="scr" id="s_settings"><div class="scroll" id="sc_settings">
+  <div class="big">Settings</div>
+  <div style="margin:0 30px 20px;background:#e9eef6;border-radius:50px;padding:26px 36px;font:400 30px Roboto;color:#444">Search settings</div>
+  <div class="row"><div class="ic" style="background:#1a73e8">N</div><div><div class="t">Network &amp; internet</div><div class="s">Mobile, Wi-Fi, hotspot</div></div></div>
+  <div class="row"><div class="ic" style="background:#12b5cb">C</div><div><div class="t">Connected devices</div><div class="s">Bluetooth, pairing</div></div></div>
+  <div class="row"><div class="ic" style="background:#e8710a">A</div><div><div class="t">Apps</div><div class="s">Recent apps, default apps</div></div></div>
+  <div class="row"><div class="ic" style="background:#f9ab00">N</div><div><div class="t">Notifications</div><div class="s">Notification history</div></div></div>
+  <div class="row"><div class="ic" style="background:#1e8e3e">B</div><div><div class="t">Battery</div><div class="s">72%</div></div></div>
+  <div class="row"><div class="ic" style="background:#9334e6">S</div><div><div class="t">Storage</div><div class="s">48% used</div></div></div>
+  <div class="row"><div class="ic" style="background:#d01884">S</div><div><div class="t">Sound &amp; vibration</div><div class="s">Volume, vibration</div></div></div>
+  <div class="row"><div class="ic" style="background:#5f6368">D</div><div><div class="t">Display</div><div class="s">Dark theme, font size</div></div></div>
+  <div class="row"><div class="ic" style="background:#1a73e8">S</div><div><div class="t">Security &amp; privacy</div><div class="s">App security, device lock</div></div></div>
+  <div class="row"><div class="ic" style="background:#12b5cb">L</div><div><div class="t">Location</div><div class="s">On</div></div></div>
+  <div class="row" id="row_google"><div class="ic" style="background:#4285f4">G</div><div><div class="t">Google</div><div class="s">Services &amp; preferences</div></div></div>
+  <div class="row"><div class="ic" style="background:#5f6368">S</div><div><div class="t">System</div><div class="s">Languages, backup</div></div></div>
+  <div class="row"><div class="ic" style="background:#5f6368">i</div><div><div class="t">About phone</div><div class="s">Model</div></div></div>
+</div></div>
+
+<!-- S: Google settings -->
+<div class="scr" id="s_google"><div class="scroll">
+  <div class="hdr"><div class="back"></div>Google</div>
+  <div style="text-align:center;padding:40px 0 10px"><div class="avatar">Y</div>
+    <div style="font:400 38px Roboto;margin-top:22px">Your Name</div>
+    <div style="font:400 26px Roboto;color:#5f6368;margin-top:8px">you@example.com</div>
+    <div style="margin-top:34px"><span class="pill" id="btn_manage">Manage your Google Account</span></div></div>
+  <div style="height:40px"></div>
+  <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">★</div><div class="t">All services</div></div>
+  <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">A</div><div class="t">Autofill</div></div>
+  <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">B</div><div class="t">Backup</div></div>
+  <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">D</div><div class="t">Devices &amp; sharing</div></div>
+</div></div>
+
+<!-- S: Google Account home -->
+<div class="scr" id="s_account"><div class="scroll">
+  <div class="hdr"><div class="back"></div>Google Account</div>
+  <div style="text-align:center;padding:30px 0"><div class="avatar">Y</div><div style="font:400 40px Roboto;margin-top:22px">Your Name</div></div>
+  <div class="tabs"><div class="on">Home</div><div>Personal info</div><div id="tab_dp">Data &amp; privacy</div><div>Security</div></div>
+  <div class="card"><h3>Privacy &amp; personalisation</h3><p>See the data in your Google Account and choose what activity is saved</p></div>
+  <div class="card"><h3>You have security tips</h3><p>Security tips found in the Security Checkup</p></div>
+</div></div>
+
+<!-- S: Data & privacy -->
+<div class="scr" id="s_dp"><div class="scroll" id="sc_dp">
+  <div class="hdr"><div class="back"></div>Google Account</div>
+  <div class="tabs"><div>Home</div><div>Personal info</div><div class="on">Data &amp; privacy</div><div>Security</div></div>
+  <div style="font:400 50px Roboto;padding:44px 44px 14px">Data &amp; privacy</div>
+  <div style="font:400 27px Roboto;color:#5f6368;padding:0 44px 20px">Data, activity and preferences that help make Google services more useful to you</div>
+  <div class="card"><h3>Privacy suggestions available</h3><p>Take the Privacy Checkup and choose the settings that are right for you</p></div>
+  <div class="card"><h3>Things you've done and places you've been</h3><p>Choose what activity is saved to your account</p></div>
+  <div class="card" id="card_hist"><h3>History settings</h3>
+    <div class="row" id="row_waa"><div class="ic" style="background:#e8f0fe;color:#1a73e8">W</div><div><div class="t">Web &amp; App Activity</div><div class="s">On</div></div></div>
+    <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">T</div><div><div class="t">Timeline</div><div class="s">Off</div></div></div>
+    <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">Y</div><div><div class="t">YouTube History</div><div class="s">On</div></div></div>
+  </div>
+  <div class="card"><h3>My Activity</h3><p>Find and delete activity saved to your account</p></div>
+</div></div>
+
+<!-- S: Web & App Activity -->
+<div class="scr" id="s_waa"><div class="scroll">
+  <div class="hdr"><div class="back"></div>Activity controls</div>
+  <div style="font:400 52px Roboto;padding:40px 44px 20px">Web &amp; App Activity</div>
+  <div style="font:400 27px Roboto;color:#5f6368;padding:0 44px 30px">Saves your activity on Google sites and apps, including associated info like location</div>
+  <div class="row" style="justify-content:space-between"><div class="t">On</div><div class="toggle"></div></div>
+  <div style="padding:10px 44px 30px"><span class="pill">Turn off</span></div>
+  <div style="height:2px;background:#e0e0e0;margin:10px 44px"></div>
+  <div class="row" id="row_auto"><div class="ic" style="background:#e8f0fe;color:#1a73e8">⟳</div><div><div class="t">Auto-delete</div><div class="s" id="auto_state">Choose an auto-delete option</div></div></div>
+  <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">≡</div><div><div class="t">Manage all Web &amp; App Activity</div></div></div>
+</div></div>
+
+<!-- S: Auto-delete choose -->
+<div class="scr" id="s_auto"><div class="scroll">
+  <div class="hdr"><div class="back"></div></div>
+  <div style="font:400 44px/1.3 Roboto;padding:20px 44px 30px">Choose an auto-delete option for your Web &amp; App Activity</div>
+  <div class="row" id="opt3"><div class="radio" id="r3"></div><div class="t">Auto-delete activity older than <b>3 months</b></div></div>
+  <div class="row"><div class="radio" id="r18"></div><div class="t">Auto-delete activity older than 18 months</div></div>
+  <div class="row"><div class="radio"></div><div class="t">Auto-delete activity older than 36 months</div></div>
+  <div class="row"><div class="radio on" id="rno"></div><div class="t">Don't auto-delete activity</div></div>
+  <div style="position:absolute;right:40px;top:1050px"><span class="btn" id="btn_next">Next</span></div>
+</div></div>
+
+<!-- S: Confirm -->
+<div class="scr" id="s_confirm"><div class="scroll">
+  <div class="hdr"><div class="back"></div></div>
+  <div style="font:400 44px/1.3 Roboto;padding:20px 44px 26px">Confirm you want to auto-delete activity older than 3 months</div>
+  <div style="font:400 28px/1.5 Roboto;color:#5f6368;padding:0 44px">Activity older than 3 months will be deleted automatically from now on.</div>
+  <div style="position:absolute;right:40px;top:1050px"><span class="btn" id="btn_confirm">Confirm</span></div>
+  <div class="toast" id="toast1">✓ Preference saved</div>
+</div></div>
+
+<!-- S: My Activity (browser) -->
+<div class="scr" id="s_myact" style="background:#fff"><div class="scroll">
+  <div class="url">🔒 myactivity.google.com</div>
+  <div style="font:400 50px Roboto;padding:30px 44px 20px">My Activity</div>
+  <div style="display:flex;gap:20px;padding:0 44px 20px"><span class="pill" id="btn_del" style="color:#1f1f1f">Delete ▾</span><span class="pill" style="color:#1f1f1f">Filter</span></div>
+  <div id="actlist">
+  <div style="font:500 28px Roboto;color:#5f6368;padding:20px 44px">Today</div>
+  <div class="act"><div class="d" style="background:#4285f4"></div><div><div class="t">Searched for bike EMI calculator</div><div class="s">9:12 AM • Search</div></div></div>
+  <div class="act"><div class="d" style="background:#34a853"></div><div><div class="t">Viewed a place on the map</div><div class="s">8:40 AM • Maps</div></div></div>
+  <div class="act"><div class="d" style="background:#fbbc04"></div><div><div class="t">Used a shopping app</div><div class="s">8:05 AM • Apps</div></div></div>
+  <div style="font:500 28px Roboto;color:#5f6368;padding:20px 44px">Yesterday</div>
+  <div class="act"><div class="d" style="background:#4285f4"></div><div><div class="t">Searched for skin doctor near me</div><div class="s">10:22 PM • Search</div></div></div>
+  <div class="act"><div class="d" style="background:#ea4335"></div><div><div class="t">Watched a video</div><div class="s">9:50 PM • Video</div></div></div>
+  </div>
+  <div class="done" id="done"><div class="check"></div>Deletion complete</div>
+</div>
+  <div class="overlay" id="ov"></div>
+  <div class="menu" id="menu" style="left:44px;top:380px;width:460px"><div>Last hour</div><div>Last day</div><div id="mi_all" style="background:#e8f0fe">All time</div><div>Custom range</div></div>
+  <div class="sheet" id="sheet"><div style="font:400 42px Roboto;margin-bottom:20px">Delete all activity?</div>
+    <div style="font:400 27px/1.5 Roboto;color:#5f6368;margin-bottom:40px">All your Web &amp; App Activity will be deleted. This can't be undone.</div>
+    <div style="text-align:right"><span class="tbtn">Cancel</span> <span class="btn" id="btn_next2">Next</span> <span class="btn" id="btn_del2" style="background:#b3261e;opacity:0">Delete</span></div></div>
+</div>
+
+<div id="ring"></div><div id="ripple"></div>
+<svg id="finger" viewBox="0 0 150 190"><defs><filter id="sh"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
+ <path filter="url(#sh)" fill="#f7d2b4" stroke="#b9876a" stroke-width="3" d="M42 14c-10 0-17 7-17 17v78l-9-10c-7-8-19-8-25 0-5 6-4 14 1 20l40 52c8 10 20 16 33 16h30c22 0 39-18 39-40V88c0-9-7-15-15-15-4 0-8 2-10 4 0-9-7-15-15-15-5 0-9 2-12 6-1-8-8-13-15-13-4 0-8 1-10 4V31c0-10-7-17-15-17z"/></svg>
+<div id="recap"><h2>Remember</h2>
+  <div class="chip" id="c0"><span class="n">1</span>Settings</div>
+  <div class="chip" id="c1"><span class="n">2</span>Google</div>
+  <div class="chip" id="c2"><span class="n">3</span>Data &amp; privacy</div>
+  <div class="chip" id="c3"><span class="n">4</span>Web &amp; App Activity</div>
+  <div class="chip" id="c4"><span class="n">5</span>Auto-delete</div>
+</div>
+</div>
+<div class="status"><span>9:41</span><span class="r"><i class="w"></i><i></i><i style="width:40px"></i></span></div><div class="punch"></div>
+</div></div>
+<div id="wm">Dileep <b>Explains</b></div>
+<script>
+const D = window.DATA;            // injected by render.py: {dur, words:[{w,s,e}], sents:[{a,b,s,e}], A:{anchor:time}}
+const A = D.A, $ = s => document.getElementById(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lin = (t, a, b) => clamp((t - a) / (b - a));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, eo = x => 1 - Math.pow(1 - x, 3);
+// ---- scene list: [screen, time it starts sliding in]
+const SC = [["s_search", -1], ["s_home", A.L4 - 0.75], ["s_settings", A.tap_settings + 0.35], ["s_google", A.tap_google + 0.4], ["s_account", A.tap_manage + 0.4],
+  ["s_dp", A.tap_dp + 0.4], ["s_waa", A.tap_waa + 0.4], ["s_auto", A.tap_auto + 0.4], ["s_confirm", A.tap_next + 0.35], ["s_myact", A.show_myact - 0.3]];
+// ---- taps: anchor time, element, zoom
+const TAPS = [["tap_settings", "app_settings"], ["tap_google", "row_google"], ["tap_manage", "btn_manage"], ["tap_dp", "tab_dp"], ["hl_history", "card_hist", 1],
+  ["tap_waa", "row_waa"], ["tap_auto", "row_auto"], ["tap_3m", "opt3"], ["tap_next", "btn_next"], ["tap_confirm", "btn_confirm"],
+  ["tap_delete", "btn_del"], ["tap_alltime", "mi_all"], ["tap_next2", "btn_next2"], ["tap_delete2", "btn_del2"]].map(x => ({t: A[x[0]], el: x[1], point: !!x[2]}));
+const SCREENS = [...new Set(SC.map(x => x[0]))];
+function subtitle(t) {
+  let k = 0; for (let i = 0; i < D.sents.length; i++) if (D.sents[i].s - 0.05 <= t) k = i;
+  const S = D.sents[k], box = $("subbox"); let h = "";
+  for (let i = S.a; i < S.b; i++) { const w = D.words[i]; h += `<span class="${(w.s <= t && t < (D.words[i + 1] ? D.words[i + 1].s : 1e9) && t >= D.words[S.a].s) ? "cur" : ""}">${w.w}</span> `; }
+  if (box.dataset.k !== k + ":" + h.length || box.innerHTML !== h) box.innerHTML = h;
+  box.style.opacity = t < D.words[0].s - 0.3 ? 0 : 1;
+}
+function screens(t) {
+  let cur = 0; for (let i = 0; i < SC.length; i++) if (SC[i][1] <= t) cur = i;
+  const p = ease(lin(t, SC[cur][1], SC[cur][1] + 0.4));
+  for (const id of SCREENS) $(id).style.display = "none";
+  const a = $(SC[cur][0]); a.style.display = "block"; a.style.transform = `translateX(${(1 - p) * 740}px)`; a.style.zIndex = 2;
+  if (cur > 0 && p < 1) { const b = $(SC[cur - 1][0]); b.style.display = "block"; b.style.transform = `translateX(${-p * 260}px)`; b.style.zIndex = 1; b.style.filter = `brightness(${1 - .25 * p})`; }
+  a.style.filter = "none";
+}
+function states(t) {
+  // intro: recent searches appear one by one over line 2, privacy warning on line 3
+  for (let i = 0; i < 6; i++) { const o = eo(lin(t, A.L2 + i * 0.55, A.L2 + i * 0.55 + 0.35)); $("rc" + i).style.opacity = o; $("rc" + i).style.transform = `translateY(${(1 - o) * 30}px)`; }
+  const w = eo(lin(t, A.L3 + 0.2, A.L3 + 0.6)); $("warn").style.opacity = w; $("warn").style.transform = `translateY(${(1 - w) * 60}px)`;
+  // settings list scroll ("కిందికి వెళ్ళి") and data & privacy scroll ("స్క్రోల్")
+  $("sc_settings").style.transform = `translateY(${-ease(lin(t, A.scroll_settings - 0.1, A.scroll_settings + 0.9)) * 640}px)`;
+  $("sc_dp").style.transform = `translateY(${-ease(lin(t, A.scroll_dp - 0.1, A.scroll_dp + 1.0)) * 430}px)`;
+  const on3 = t >= A.tap_3m + 0.12; $("r3").className = "radio" + (on3 ? " on" : ""); $("rno").className = "radio" + (on3 ? "" : " on");
+  $("toast1").style.opacity = lin(t, A.tap_confirm + 0.2, A.tap_confirm + 0.45) * (1 - lin(t, A.tap_confirm + 2.2, A.tap_confirm + 2.5));
+  const m = lin(t, A.tap_delete + 0.2, A.tap_delete + 0.4) * (1 - lin(t, A.tap_alltime + 0.3, A.tap_alltime + 0.5));
+  $("menu").style.opacity = m; $("menu").style.transform = `scale(${0.9 + 0.1 * m})`;
+  const sh = ease(lin(t, A.tap_alltime + 0.35, A.tap_alltime + 0.7)) * (1 - ease(lin(t, A.tap_delete2 + 0.3, A.tap_delete2 + 0.6)));
+  $("sheet").style.transform = `translateY(${(1 - sh) * 100}%)`; $("ov").style.opacity = Math.max(m, sh);
+  const d2 = t >= A.tap_next2 + 0.2; $("btn_next2").style.display = d2 ? "none" : "inline-block"; $("btn_del2").style.opacity = d2 ? 1 : 0;
+  const gone = lin(t, A.tap_delete2 + 0.4, A.tap_delete2 + 0.8); $("actlist").style.opacity = 1 - gone; $("done").style.opacity = gone;
+  // recap card (line 11): chips light up as each step is said
+  const r = eo(lin(t, A.recap - 0.1, A.recap + 0.3)) * (1 - lin(t, A.L12 + 0.2, A.L12 + 0.6));
+  $("recap").style.opacity = r; $("recap").style.transform = `scale(${0.92 + 0.08 * r})`;
+  ["rc_settings", "rc_google", "rc_dp", "rc_waa", "rc_auto"].forEach((k, i) => $("c" + i).className = "chip" + (t >= A[k] ? " on" : ""));
+}
+function rectOf(id) {   // element box in #screen coordinates (camera reset before measuring)
+  const s = $("screen").getBoundingClientRect(), r = $(id).getBoundingClientRect();
+  return {x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height, cx: r.left - s.left + r.width / 2, cy: r.top - s.top + r.height / 2};
+}
+function camera(t) {
+  const cam = $("cam"); cam.style.transform = "none";
+  const W = 0.85, Wb = 0.75, Z = 1.22;
+  const act = TAPS.filter(e => t >= e.t - W && t <= e.t + Wb);
+  const ring = $("ring"), rip = $("ripple"), fin = $("finger");
+  ring.style.opacity = 0; rip.style.opacity = 0;
+  let S = 1, F = {cx: 370, cy: 672};
+  if (act.length) {
+    const e = act[act.length - 1], R = rectOf(e.el);
+    const bump = x => ease(lin(t, x.t - W, x.t - 0.3)) * (1 - ease(lin(t, x.t + 0.35, x.t + Wb)));
+    if (act.length > 1) { const p = act[0], Rp = rectOf(p.el), u = ease(lin(t, e.t - W, p.t + Wb)); F = {cx: Rp.cx + (R.cx - Rp.cx) * u, cy: Rp.cy + (R.cy - Rp.cy) * u}; S = 1 + (Z - 1) * Math.max(bump(p), bump(e), 0.9); }
+    else { F = R; S = 1 + (Z - 1) * bump(e); }
+    // highlight ring around the target
+    const ro = lin(t, e.t - 0.6, e.t - 0.35) * (1 - lin(t, e.t + 0.45, e.t + 0.7)), pulse = 1 + 0.05 * Math.sin((t - e.t) * 12);
+    ring.style.opacity = ro; ring.style.left = (R.x - 12) + "px"; ring.style.top = (R.y - 12) + "px"; ring.style.width = (R.w + 24) + "px"; ring.style.height = (R.h + 24) + "px";
+    ring.style.transform = `scale(${pulse})`;
+    if (!e.point) {   // tap ripple
+      const q = lin(t, e.t, e.t + 0.45); rip.style.opacity = q > 0 && q < 1 ? (1 - q) : 0;
+      const rr = 30 + q * 90; rip.style.left = (R.cx - rr) + "px"; rip.style.top = (R.cy - rr) + "px"; rip.style.width = rip.style.height = 2 * rr + "px";
+    }
+  }
+  // finger: travels between consecutive targets, presses at the tap time, leaves when there is a long pause
+  let fo = 0, fx = 820, fy = 1500, fs = 1;
+  for (let i = 0; i < TAPS.length; i++) {
+    const e = TAPS[i], prev = TAPS[i - 1], next = TAPS[i + 1], nextClose = next && next.t - e.t < 2.2;
+    if (t < e.t - 1.0) break;
+    if (nextClose && t > e.t + 0.2 && t > next.t - 1.0) continue;
+    if (!nextClose && t > e.t + 1.0) continue;
+    const R = rectOf(e.el), tx = R.cx - 30, ty = R.cy - 10;
+    const fromPrev = prev && e.t - prev.t < 2.2; let sx = 820, sy = 1500;
+    if (fromPrev) { const Rp = rectOf(prev.el); sx = Rp.cx - 30; sy = Rp.cy - 10; }
+    const m = ease(lin(t, e.t - 0.8, e.t - 0.12)); fx = sx + (tx - sx) * m; fy = sy + (ty - sy) * m;
+    fo = fromPrev ? 1 : lin(t, e.t - 0.85, e.t - 0.6);
+    if (!(next && next.t - e.t < 2.2)) { const l = ease(lin(t, e.t + 0.45, e.t + 1.0)); fx += (820 - fx) * l; fy += (1500 - fy) * l; fo *= 1 - l; }
+    fs = e.point ? 1 : 1 - 0.12 * Math.sin(Math.PI * lin(t, e.t - 0.05, e.t + 0.22));
+    break;
+  }
+  fin.style.opacity = fo; fin.style.left = (fx - 42) + "px"; fin.style.top = (fy - 14) + "px"; fin.style.transform = `scale(${fs})`;
+  cam.style.transformOrigin = `${F.cx}px ${F.cy}px`; cam.style.transform = `scale(${S})`;
+}
+window.render = function (t) { subtitle(t); screens(t); states(t); camera(t); return true; };
+window.render(0);
+</script></body></html>
