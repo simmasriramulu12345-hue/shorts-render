@@ -158,7 +158,7 @@ body{font-family:'Roboto','Noto Sans','Noto Sans Telugu',sans-serif;color:#1f1f1
 </div>
 <!-- S: Chrome settings -->
 <div class="scr" id="s_cset"><div class="scroll">
-  <div class="hdr"><div class="back"></div>Settings</div>
+  <div class="hdr"><div class="back"></div><img src="assets/chrome.svg" style="width:46px;height:46px">Settings</div>
   <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">S</div><div class="t">Search engine</div></div>
   <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">P</div><div class="t">Password Manager</div></div>
   <div class="row"><div class="ic" style="background:#e8f0fe;color:#1a73e8">$</div><div class="t">Payment methods</div></div>
@@ -213,6 +213,7 @@ body{font-family:'Roboto','Noto Sans','Noto Sans Telugu',sans-serif;color:#1f1f1
 <div class="layer" id="face"><div class="sil"></div><div class="sil2"></div><div class="ft">FACE SLOT · owner full screen (added later)</div></div>
 <div class="layer" id="shock"><svg class="tri" viewBox="0 0 520 460"><path d="M260 20L500 440H20z" fill="#ffd640" stroke="#300000" stroke-width="14" stroke-linejoin="round"/><rect x="236" y="150" width="48" height="170" rx="20" fill="#300000"/><circle cx="260" cy="370" r="28" fill="#300000"/></svg>
   <div class="big">INCOGNITO</div><div class="stamp">≠ SECRET</div></div>
+<div id="appbadge" style="position:absolute;left:40px;top:1826px;display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.95);border-radius:40px;padding:10px 26px 10px 12px;font:600 32px Roboto;color:#1f1f1f;opacity:0;z-index:30"><img src="assets/chrome.svg" style="width:52px;height:52px">Chrome</div>
 <div id="facecirc">FACE<br>circle</div>
 <div id="sub"><div id="subbox"></div></div>
 <div id="wm">Dileep <b>Explains</b></div>
@@ -258,6 +259,7 @@ function layers(t) {
   let bo = 0, bt = ""; for (const [a, b, l] of BR) { const o = win(t, a, b, 0.2); if (o > bo) { bo = o; bt = l; } }
   $("broll").style.opacity = bo; if ($("brt").textContent !== bt && bt) $("brt").textContent = bt;
   $("brk").style.transform = `scale(${1.05 + 0.05 * Math.sin(t * 0.4)}) translateX(${Math.sin(t * 0.3) * 30}px)`;
+  $("appbadge").style.opacity = win(t, A.L8 - 0.2, A.L12, 0.3);
   // face circle slot on line 12
   $("facecirc").style.opacity = lin(t, A.L12 - 0.2, A.L12 + 0.2);
 }
