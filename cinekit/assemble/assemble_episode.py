@@ -429,7 +429,8 @@ def render_segment(s, plan, T, i):
     still = p.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
     st_ = s.get("stype"); z = {"map": 0.0, "presenter": 0.03, "parallax": 0.0, "card": 0.0}.get(st_, 0.09)
     Ls = s["L"]
-    zexp = {"in": f"1+{z}*t/{Ls:.3f}", "out": f"1+{z}-{z}*t/{Ls:.3f}"}.get(s.get("move"), f"1+{z}") if z else "1"
+    # min(t/L,1): the rendered shot runs past its slot (xfade overlap + tpad), and a zoom-out below 1.0 made the frame smaller than the crop
+    zexp = {"in": f"1+{z}*min(t/{Ls:.3f},1)", "out": f"1+{z}-{z}*min(t/{Ls:.3f},1)"}.get(s.get("move"), f"1+{z}") if z else "1"
     xexp = "(iw-ow)/2"
     if still:
         src = ["-loop", "1", "-t", f"{L + 1:.3f}", "-i", p]; fill = ""
