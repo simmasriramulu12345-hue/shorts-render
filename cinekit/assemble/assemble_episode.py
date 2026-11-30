@@ -607,6 +607,32 @@ def cmd_mix(plan_json, T="work_mix", duck_db=-5.0):
         g = b["lufs"] - float(_lufs(p)["input_i"])
         raw = _decode(p, f"{T}/bed{q}.f32", 2, ["-stream_loop", "-1", "-t", f"{dur:.3f}"])
         beds.append((int(round(b["t0"] * SR)), raw, np.float32(10 ** (g / 20))))
+    # 30 Nov: natural clip ambience bus (plan audio.amb = [{t0, L, src, at, db}]): each shot's own clip sound (stills: a nearby clip's),
+    # RMS-normalised to db (dBFS, default -27), 0.25 s fades, ducked by audio.amb_duck_db (default -4) under the voice
+    amb_bus = np.memmap(f"{T}/amb.f32", dtype=np.float32, mode="w+", shape=(n, 2)) if A.get("amb") else None
+    for q, a_ in enumerate(A.get("amb") or []):
+        p = asset(a_["src"])
+        if not (p and os.path.exists(p)): continue
+        L = float(a_["L"]) + 0.5; i0 = int(round(float(a_["t0"]) * SR))
+        if i0 >= n: continue
+        try:
+            raw = f"{T}/amb_tmp.f32"
+            if os.path.exists(raw): os.remove(raw)
+            r = subprocess.run([FF, "-y", "-loglevel", "error", "-stream_loop", "-1", "-ss", f"{float(a_.get('at') or 0):.3f}", "-i", p, "-t", f"{L:.3f}", "-vn",
+                                "-f", "f32le", "-ac", "2", "-ar", str(SR), raw], capture_output=True)
+            if r.returncode or not os.path.exists(raw) or os.path.getsize(raw) < 1000: continue
+            y = np.fromfile(raw, dtype=np.float32).reshape(-1, 2)
+        except Exception as ex:
+            print("  amb skip", a_["src"], type(ex).__name__); continue
+        rms = float(np.sqrt(np.mean(np.square(y)) + 1e-12))
+        if rms < 1e-4: continue
+        y = y * np.float32(min(4.0, 10 ** (float(a_.get("db", -27.0)) / 20) / rms))
+        f = min(len(y) // 2, int(0.25 * SR)); env = np.ones(len(y), np.float32)
+        if f: env[:f] = np.linspace(0, 1, f); env[-f:] = np.linspace(1, 0, f)
+        e = min(n, i0 + len(y)); amb_bus[i0:e] += y[:e - i0] * env[:e - i0, None]
+    if amb_bus is not None: amb_bus.flush(); print("ambience clips", len(A.get("amb") or []), flush=True)
+    amb_duck = (10 ** (float(A.get("amb_duck_db", -4.0)) * sm / 20)).astype(np.float32)
+    duck_h = (10 ** (float(A.get("music_duck_db", duck_db)) * sm / 20)).astype(np.float32)
     man = sfx_manifest(); cache = {}
     def sfx(nm):
         if nm not in cache:
@@ -625,6 +651,7 @@ def cmd_mix(plan_json, T="work_mix", duck_db=-5.0):
             env = np.minimum(1.0, np.minimum(idx / xf, (len(raw) - idx) / xf)).astype(np.float32)   # 1.5 s crossfades between section beds
             bus[a - b0:e - b0] += seg * env[:, None]
         bus *= (duck_h[hh] * gate_bed[hh] * gate_all[hh])[:, None]
+        if amb_bus is not None: bus += np.array(amb_bus[b0:b1]) * (amb_duck[hh] * gate_all[hh])[:, None]
         fx = np.zeros((L, 2), np.float32)
         for st, nm, gn in A["sfx"]:
             i0 = int(round(st * SR))
