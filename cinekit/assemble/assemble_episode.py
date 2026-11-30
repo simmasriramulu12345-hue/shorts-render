@@ -288,7 +288,7 @@ def cmd_plan(shots_json, timing_json, size="1920x1080", meta="", out=None):
             ov.append({"kind": "element" if isel else "alpha", "name": o.get("name"), "src": o.get("src"), "key": avail.get(o.get("name")) if isel else None,
                        "t0": round(t0 + float(o.get("at", 0)), 3), "dur": min(float(o.get("dur", s["L"])), s["L"] - float(o.get("at", 0))),
                        "blend": o.get("blend", ELEMENTS.get(o.get("name"), ("alpha",))[0]), "fallback_text": o.get("fallback_text"),
-                       "op": float(o.get("op", ELEMENTS.get(o.get("name"), (None, 1.0))[1])), "speed": o.get("speed", 1.0), "sfx": o.get("sfx")})
+                       "op": float(o.get("op", ELEMENTS.get(o.get("name"), (None, 1.0))[1])), "speed": o.get("speed", 1.0), "sfx": o.get("sfx"), "anim": o.get("anim"), "wf": o.get("wf")})
     face = []
     face_clip = J.get("face_clip")
     if face_clip and J.get("face_from_shots"):   # the planner marks face_circle shots (key moments): one window per run of them
@@ -487,6 +487,16 @@ def cmd_chunk(plan_json, k, T=None):
             mode = o.get("blend", "screen"); mode = "screen" if mode == "plate" else mode
             g.append(f"[seg{e}][el{e}]blend=all_mode={mode}:all_opacity={float(o.get('op', 1.0)):.2f}:shortest=1,format=yuv420p,setpts=PTS+{a:.4f}/TB[bl{e}]")
             g.append(f"[base{e}][bl{e}]overlay=eof_action=pass:repeatlast=0[o{e}]"); cur = f"[o{e}]"; q += 1
+        elif o.get("src") and o.get("anim") == "card":
+            # 30 Nov owner layout: a still card / real photo slides in over the playing clip, drifts up a little, then swipes away (clip keeps playing)
+            p = asset(o["src"])
+            if not (p and os.path.exists(p)): REPORT["overlay_missing"].append(o["src"]); continue
+            cw = int(W * float(o.get("wf") or 0.62)); ins += ["-loop", "1", "-t", f"{b - a + 0.5:.3f}", "-i", p]
+            g.append(f"[{q}:v]format=rgba,scale={cw}:-2,setpts=PTS-STARTPTS+{a:.4f}/TB[cd{e}]")
+            ti, to = a + 0.38, b - 0.38
+            xe = (f"if(lt(t,{ti:.3f}),(W-w)/2+(W-(W-w)/2)*pow(1-(t-{a:.3f})/0.38,2),if(gt(t,{to:.3f}),(W-w)/2-((W-w)/2+w)*pow((t-{to:.3f})/0.38,2),(W-w)/2))")
+            ye = f"(H-h)/2-20+40*(1-(t-{a:.3f})/{max(0.5, b - a):.3f})"
+            g.append(f"{cur}[cd{e}]overlay=x='{xe}':y='{ye}':eval=frame:enable='between(t,{a:.3f},{b:.3f})':eof_action=pass[o{e}]"); cur = f"[o{e}]"; q += 1
         elif o.get("src"):
             p = asset(o["src"])
             if not (p and os.path.exists(p)):
