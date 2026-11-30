@@ -468,8 +468,29 @@ def cmd_chunk(plan_json, k, T=None):
        "-r", str(FPS), "-c:v", "libx264", "-crf", "14", "-preset", "veryfast", "-pix_fmt", "yuv420p", f"{T}/bg.mp4"])
     # overlay pass: Meta elements (blend), alpha cards, face circle, ASS text (AI tag, labels, chapter card, title)
     t0c, t1c = F0 / FPS, Fend / FPS
-    ins, g, cur, q = ["-i", f"{T}/bg.mp4"], [], "[0:v]", 1; fallback_ev = []
-    evs = [o for o in plan["overlays"] if o["t0"] < t1c and o["t0"] + o["dur"] > t0c]
+    # 30 Nov: sliding overlay cards are burned in small batches first (one ffmpeg with dozens of looped stills ran the runner out of memory)
+    cards = [o for o in plan["overlays"] if o.get("anim") == "card" and o.get("src") and o["t0"] < t1c and o["t0"] + o["dur"] > t0c]
+    src_bg = f"{T}/bg.mp4"
+    for bi in range(0, len(cards), 5):
+        ins_c, gc, curc = ["-i", src_bg], [], "[0:v]"
+        for j, o in enumerate(cards[bi:bi + 5]):
+            p = asset(o["src"])
+            if not (p and os.path.exists(p)): REPORT["overlay_missing"].append(o["src"]); continue
+            a = max(0.0, o["t0"] - t0c); b = min(Dc, o["t0"] + o["dur"] - t0c); qq = len(ins_c) // 2 if False else None
+            ins_c += ["-loop", "1", "-t", f"{b - a + 0.5:.3f}", "-i", p]; qi = sum(1 for x in ins_c if x == "-i") - 1
+            cw = int(W * float(o.get("wf") or 0.62))
+            gc.append(f"[{qi}:v]format=rgba,scale={cw}:{int(H * 0.84)}:force_original_aspect_ratio=decrease,setpts=PTS-STARTPTS+{a:.4f}/TB[cd{j}]")
+            ti, to = a + 0.38, b - 0.38
+            xe = (f"if(lt(t,{ti:.3f}),(W-w)/2+(W-(W-w)/2)*pow(1-(t-{a:.3f})/0.38,2),if(gt(t,{to:.3f}),(W-w)/2-((W-w)/2+w)*pow((t-{to:.3f})/0.38,2),(W-w)/2))")
+            ye = f"(H-h)/2-20+40*(1-(t-{a:.3f})/{max(0.5, b - a):.3f})"
+            gc.append(f"{curc}[cd{j}]overlay=x='{xe}':y='{ye}':eval=frame:enable='between(t,{a:.3f},{b:.3f})':eof_action=pass[c{j}]"); curc = f"[c{j}]"
+        if not gc: continue
+        nb = f"{T}/bgc{bi // 5}.mp4"
+        sh([FF, "-y", "-loglevel", "error"] + ins_c + ["-filter_complex", ";".join(gc), "-map", curc, "-frames:v", str(Fend - F0), "-r", str(FPS),
+           "-c:v", "libx264", "-crf", "14", "-preset", "veryfast", "-pix_fmt", "yuv420p", nb])
+        src_bg = nb
+    ins, g, cur, q = ["-i", src_bg], [], "[0:v]", 1; fallback_ev = []
+    evs = [o for o in plan["overlays"] if o["t0"] < t1c and o["t0"] + o["dur"] > t0c and o.get("anim") != "card"]
     for e, o in enumerate(evs):
         a = max(0.0, o["t0"] - t0c); b = min(Dc, o["t0"] + o["dur"] - t0c)
         if b - a < 1 / FPS: continue
