@@ -476,13 +476,25 @@ def cmd_chunk(plan_json, k, T=None):
         for j, o in enumerate(cards[bi:bi + 5]):
             p = asset(o["src"])
             if not (p and os.path.exists(p)): REPORT["overlay_missing"].append(o["src"]); continue
-            a = max(0.0, o["t0"] - t0c); b = min(Dc, o["t0"] + o["dur"] - t0c); qq = len(ins_c) // 2 if False else None
+            a = max(0.0, o["t0"] - t0c); b = min(Dc, o["t0"] + o["dur"] - t0c)
             ins_c += ["-loop", "1", "-t", f"{b - a + 0.5:.3f}", "-i", p]; qi = sum(1 for x in ins_c if x == "-i") - 1
-            cw = int(W * float(o.get("wf") or 0.62))
-            gc.append(f"[{qi}:v]format=rgba,scale={cw}:{int(H * 0.84)}:force_original_aspect_ratio=decrease,setpts=PTS-STARTPTS+{a:.4f}/TB[cd{j}]")
-            ti, to = a + 0.38, b - 0.38
-            xe = (f"if(lt(t,{ti:.3f}),(W-w)/2+(W-(W-w)/2)*pow(1-(t-{a:.3f})/0.38,2),if(gt(t,{to:.3f}),(W-w)/2-((W-w)/2+w)*pow((t-{to:.3f})/0.38,2),(W-w)/2))")
-            ye = f"(H-h)/2-20+40*(1-(t-{a:.3f})/{max(0.5, b - a):.3f})"
+            # 30 Nov owner: never cover the clip - photos = small picture-in-picture (top-right), text = dark glass panel in the lower third
+            # with the clip blurred behind it; size known up front (PNG size scaled to the target width)
+            from PIL import Image as _I
+            pw0, ph0 = _I.open(p).size; pos = o.get("pos") or "lower"
+            cw = int(W * float(o.get("wf") or (0.34 if pos == "pip" else 0.6))); chh = int(ph0 * cw / pw0)
+            if chh > int(H * (0.42 if pos == "pip" else 0.36)): chh = int(H * (0.42 if pos == "pip" else 0.36)); cw = int(pw0 * chh / ph0)
+            cw -= cw % 2; chh -= chh % 2
+            X0 = W - cw - int(W * 0.04) if pos == "pip" else (W - cw) // 2
+            Y0 = int(H * 0.07) if pos == "pip" else H - chh - int(H * 0.09)
+            ti, to = a + 0.35, b - 0.35
+            xe = (f"if(lt(t,{ti:.3f}),{X0}+({W}-{X0})*pow(1-(t-{a:.3f})/0.35,2),if(gt(t,{to:.3f}),{X0}+({W}-{X0})*pow((t-{to:.3f})/0.35,2),{X0}))")
+            ye = f"{Y0}+12-24*(t-{a:.3f})/{max(0.5, b - a):.3f}"
+            gc.append(f"[{qi}:v]format=rgba,scale={cw}:{chh},setpts=PTS-STARTPTS+{a:.4f}/TB[cd{j}]")
+            if o.get("glass"):
+                gc.append(f"{curc}split[gb{j}][gs{j}]")
+                gc.append(f"[gs{j}]crop={cw}:{chh}:x='min(max(0,{xe.replace('t,', 't,').replace('{', '{')}),{W - cw})':y={Y0},boxblur=22:3,eq=brightness=-0.08[gl{j}]")
+                gc.append(f"[gb{j}][gl{j}]overlay=x='{xe}':y='{ye}':eval=frame:enable='between(t,{a:.3f},{b:.3f})'[gg{j}]"); curc = f"[gg{j}]"
             gc.append(f"{curc}[cd{j}]overlay=x='{xe}':y='{ye}':eval=frame:enable='between(t,{a:.3f},{b:.3f})':eof_action=pass[c{j}]"); curc = f"[c{j}]"
         if not gc: continue
         nb = f"{T}/bgc{bi // 5}.mp4"
