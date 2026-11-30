@@ -427,7 +427,7 @@ def render_segment(s, plan, T, i):
               f"{CK.GRADES['cold']},noise=c0s=8:c0f=t+u,fade=t=out:st={TITLE_HOLD:.2f}:d={TITLE_FADE:.2f},trim=end_frame={nf},setpts=PTS-STARTPTS")
         sh([FF, "-y", "-loglevel", "error"] + src + ["-vf", vf, "-an", "-frames:v", str(nf), "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p", out]); return out
     still = p.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
-    st_ = s.get("stype"); z = {"map": 0.0, "presenter": 0.03, "parallax": 0.0, "card": 0.0}.get(st_, 0.09)
+    st_ = s.get("stype"); z = {"map": 0.0, "presenter": 0.03, "parallax": 0.0, "card": 0.05 if still else 0.0}.get(st_, 0.09)   # 30 Nov: slow push on still cards
     Ls = s["L"]
     # min(t/L,1): the rendered shot runs past its slot (xfade overlap + tpad), and a zoom-out below 1.0 made the frame smaller than the crop
     zexp = {"in": f"1+{z}*min(t/{Ls:.3f},1)", "out": f"1+{z}-{z}*min(t/{Ls:.3f},1)"}.get(s.get("move"), f"1+{z}") if z else "1"
