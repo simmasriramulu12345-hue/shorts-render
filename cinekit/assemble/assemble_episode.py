@@ -492,7 +492,7 @@ def cmd_chunk(plan_json, k, T=None):
             p = asset(o["src"])
             if not (p and os.path.exists(p)): REPORT["overlay_missing"].append(o["src"]); continue
             cw = int(W * float(o.get("wf") or 0.62)); ins += ["-loop", "1", "-t", f"{b - a + 0.5:.3f}", "-i", p]
-            g.append(f"[{q}:v]format=rgba,scale={cw}:-2,setpts=PTS-STARTPTS+{a:.4f}/TB[cd{e}]")
+            g.append(f"[{q}:v]format=rgba,scale={cw}:{int(H * 0.84)}:force_original_aspect_ratio=decrease,setpts=PTS-STARTPTS+{a:.4f}/TB[cd{e}]")
             ti, to = a + 0.38, b - 0.38
             xe = (f"if(lt(t,{ti:.3f}),(W-w)/2+(W-(W-w)/2)*pow(1-(t-{a:.3f})/0.38,2),if(gt(t,{to:.3f}),(W-w)/2-((W-w)/2+w)*pow((t-{to:.3f})/0.38,2),(W-w)/2))")
             ye = f"(H-h)/2-20+40*(1-(t-{a:.3f})/{max(0.5, b - a):.3f})"
