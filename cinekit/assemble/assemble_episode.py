@@ -288,7 +288,7 @@ def cmd_plan(shots_json, timing_json, size="1920x1080", meta="", out=None):
             ov.append({"kind": "element" if isel else "alpha", "name": o.get("name"), "src": o.get("src"), "key": avail.get(o.get("name")) if isel else None,
                        "t0": round(t0 + float(o.get("at", 0)), 3), "dur": min(float(o.get("dur", s["L"])), s["L"] - float(o.get("at", 0))),
                        "blend": o.get("blend", ELEMENTS.get(o.get("name"), ("alpha",))[0]), "fallback_text": o.get("fallback_text"),
-                       "op": float(o.get("op", ELEMENTS.get(o.get("name"), (None, 1.0))[1])), "speed": o.get("speed", 1.0), "sfx": o.get("sfx"), "anim": o.get("anim"), "wf": o.get("wf")})
+                       "op": float(o.get("op", ELEMENTS.get(o.get("name"), (None, 1.0))[1])), "speed": o.get("speed", 1.0), "sfx": o.get("sfx"), "anim": o.get("anim"), "wf": o.get("wf"), "pos": o.get("pos"), "glass": o.get("glass")})
     face = []
     face_clip = J.get("face_clip")
     if face_clip and J.get("face_from_shots"):   # the planner marks face_circle shots (key moments): one window per run of them
@@ -493,7 +493,7 @@ def cmd_chunk(plan_json, k, T=None):
             gc.append(f"[{qi}:v]format=rgba,scale={cw}:{chh},setpts=PTS-STARTPTS+{a:.4f}/TB[cd{j}]")
             if o.get("glass"):
                 gc.append(f"{curc}split[gb{j}][gs{j}]")
-                gc.append(f"[gs{j}]crop={cw}:{chh}:x='min(max(0,{xe.replace('t,', 't,').replace('{', '{')}),{W - cw})':y={Y0},boxblur=22:3,eq=brightness=-0.08[gl{j}]")
+                gc.append(f"[gs{j}]crop={cw}:{chh}:x='min(max(0,{xe.replace('t,', 't,').replace('{', '{')}),{W - cw})':y={Y0},boxblur=22:3,eq=brightness=0.06[gl{j}]")
                 gc.append(f"[gb{j}][gl{j}]overlay=x='{xe}':y='{ye}':eval=frame:enable='between(t,{a:.3f},{b:.3f})'[gg{j}]"); curc = f"[gg{j}]"
             gc.append(f"{curc}[cd{j}]overlay=x='{xe}':y='{ye}':eval=frame:enable='between(t,{a:.3f},{b:.3f})':eof_action=pass[c{j}]"); curc = f"[c{j}]"
         if not gc: continue
