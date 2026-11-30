@@ -96,7 +96,7 @@ jobs:
           python r2io_assemble.py get "s2work/cinekit/assemble/$EP/plan.json" plan.json
           python - <<'PY'
           import json, subprocess
-          P = json.load(open("plan.json")); keys = [P["audio"]["voice"]] + [b["src"] for b in P["audio"]["music"]]
+          P = json.load(open("plan.json")); keys = [P["audio"]["voice"]] + [b["src"] for b in P["audio"]["music"]] + sorted({x["src"] for x in P["audio"].get("amb", [])})
           json.dump({"assets": keys}, open("audio_assets.json", "w"))
           PY
           python r2io_assemble.py fetch audio_assets.json
