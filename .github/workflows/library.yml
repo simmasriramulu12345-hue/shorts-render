@@ -1,0 +1,43 @@
+name: library
+run-name: library ${{ inputs.which }} ${{ inputs.name }}
+on:
+  workflow_dispatch:
+    inputs:
+      which: { description: 'drive | r2 | all', required: true, default: 'drive' }
+      name: { description: 'part name', required: true, default: 'drive' }
+      shards: { description: 'runners', required: true, default: '8' }
+      shardlist: { description: 'JSON list', required: true, default: '[0,1,2,3,4,5,6,7]' }
+      do_index: { description: 'build index after', required: true, default: '1' }
+jobs:
+  text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shardlist) }}
+    env:
+      CF_R2_ENDPOINT: ${{ secrets.CF_R2_ENDPOINT }}
+      CF_R2_ACCESS_KEY_ID: ${{ secrets.CF_R2_ACCESS_KEY_ID }}
+      CF_R2_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq poppler-utils > /dev/null && curl -s https://rclone.org/install.sh | sudo bash > /dev/null 2>&1 && pip install -q boto3
+      - run: mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+        env: {RCLONE_CONF: "${{ secrets.RCLONE_CONF }}"}
+      - run: python lib_build.py text ${{ matrix.shard }} ${{ inputs.shards }} ${{ inputs.which }} ${{ inputs.name }}
+      - if: always()
+        run: rm -f ~/.config/rclone/rclone.conf
+  index:
+    needs: text
+    if: always() && inputs.do_index == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CF_R2_ENDPOINT: ${{ secrets.CF_R2_ENDPOINT }}
+      CF_R2_ACCESS_KEY_ID: ${{ secrets.CF_R2_ACCESS_KEY_ID }}
+      CF_R2_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q boto3
+      - run: python lib_build.py index
