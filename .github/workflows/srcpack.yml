@@ -1,0 +1,53 @@
+name: srcpack
+run-name: srcpack ${{ inputs.input }}
+on:
+  workflow_dispatch:
+    inputs:
+      input: { description: 'R2 key of the reels json', required: true }
+      shards: { description: 'number of parallel runners', required: true, default: '8' }
+      shardlist: { description: 'JSON list 0..shards-1', required: true, default: '[0,1,2,3,4,5,6,7]' }
+      maxpar: { description: 'max runners at once (owner limits)', required: false, default: '5' }
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.maxpar) }}
+      matrix:
+        shard: ${{ fromJSON(inputs.shardlist) }}
+    env:
+      CF_R2_ENDPOINT: ${{ secrets.CF_R2_ENDPOINT }}
+      CF_R2_ACCESS_KEY_ID: ${{ secrets.CF_R2_ACCESS_KEY_ID }}
+      CF_R2_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: local open-source search engine (SearXNG)
+        run: |
+          mkdir -p sx
+          cat > sx/settings.yml <<EOF2
+          use_default_settings: true
+          server:
+            secret_key: "$(openssl rand -hex 16)"
+            limiter: false
+            public_instance: false
+          search:
+            formats: [html, json]
+          engines:
+            - name: bing
+              disabled: false
+            - name: mojeek
+              disabled: false
+            - name: qwant
+              disabled: false
+            - name: brave
+              disabled: false
+            - name: startpage
+              disabled: false
+          EOF2
+          sed -i 's/^          //' sx/settings.yml
+          docker run -d --name searxng -p 8080:8080 -v "$PWD/sx:/etc/searxng" searxng/searxng:latest > /dev/null
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q boto3 trafilatura pypdf > /dev/null
+      - run: python srcpack_worker.py "${{ inputs.input }}" ${{ matrix.shard }} ${{ inputs.shards }}
