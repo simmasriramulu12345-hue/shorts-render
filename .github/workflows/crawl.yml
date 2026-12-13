@@ -1,0 +1,23 @@
+name: lib-crawl
+run-name: lib-crawl ${{ inputs.job }}
+# Exam-only crawl of approved official sites (robots.txt respected, 1 request / 1.5 s per site). Code only; no content in this repo.
+on:
+  workflow_dispatch:
+    inputs:
+      job: { description: 'R2 key of the crawl job json', required: true }
+permissions:
+  contents: read
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      CF_R2_ENDPOINT: ${{ secrets.CF_R2_ENDPOINT }}
+      CF_R2_ACCESS_KEY_ID: ${{ secrets.CF_R2_ACCESS_KEY_ID }}
+      CF_R2_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q boto3 pypdf > /dev/null
+      - run: python gh_crawl.py "${{ inputs.job }}" 2>&1 | grep -v -i "pdf\|object\|startxref\|trailer\|catalog" | tail -200
